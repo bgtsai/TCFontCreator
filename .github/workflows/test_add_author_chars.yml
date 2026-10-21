@@ -1,0 +1,57 @@
+name: Test add-author-chars
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/add-author-chars/**', '.github/workflows/test_add_author_chars.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      D: tools\add-author-chars
+    steps:
+      - uses: actions/checkout@v4
+      - name: Case 1 - mixed input (DryRun)
+        run: |
+          Set-Content "$env:D\新增文字.txt" -Encoding utf8BOM -Value "# 註解 狛`n礮的𠀀ab，、`n𠀀 凪"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:D\Add-AuthorChars.ps1" -DryRun -NoPause
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content "$env:TEMP\add_author_chars_result.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+          Write-Host ("added=" + ($r.added -join '') + " inAuthor=" + ($r.inAuthor -join '') + " inOther=" + ($r.inOther -join '') + " skipped=" + ($r.skipped -join ''))
+          if (($r.added -join '') -ne '𠀀') { exit 1 }
+          if (($r.inAuthor -join '') -ne '礮') { exit 1 }
+          if ((($r.inOther | Sort-Object) -join '') -ne ((@('的','凪') | Sort-Object) -join '')) { exit 1 }
+          foreach ($c in 'a','b','，','、') { if ($r.skipped -notcontains $c) { exit 1 } }
+          if ($r.added -contains '狛') { exit 1 }
+          # DryRun 不可清空輸入檔
+          if (-not ((Get-Content "$env:D\新增文字.txt" -Raw) -match '𠀀')) { exit 1 }
+      - name: Case 2 - template only (expect exit 0, nothing to add)
+        run: |
+          git checkout -- "$env:D\新增文字.txt"
+          Remove-Item "$env:TEMP\add_author_chars_result.json" -ErrorAction SilentlyContinue
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:D\Add-AuthorChars.ps1" -DryRun -NoPause
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path "$env:TEMP\add_author_chars_result.json") { exit 1 }
+      - name: Case 3 - empty token (expect exit 1)
+        env:
+          GITHUB_TOKEN: ''
+        run: |
+          Set-Content "$env:D\新增文字.txt" -Encoding utf8BOM -Value "𠀀"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:D\Add-AuthorChars.ps1" -DryRun -NoPause
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          exit 0
+      - name: Case 4 - bad token (expect exit 1, input kept)
+        env:
+          GITHUB_TOKEN: 'github_pat_invalid'
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:D\Add-AuthorChars.ps1" -DryRun -NoPause
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          if (-not ((Get-Content "$env:D\新增文字.txt" -Raw) -match '𠀀')) { exit 1 }
+          exit 0
