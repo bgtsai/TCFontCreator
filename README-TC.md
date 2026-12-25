@@ -51,7 +51,7 @@ python converto.py -i in.ttf -o out.ttf -wk 0031 -v -sync -syncstrict
 
 用官方 [Unicode Blocks.txt](https://www.unicode.org/Public/UNIDATA/Blocks.txt) 對原始字型實際收錄的字圖做系統性交叉比對，找出「字型裡確實有、但白名單沒涵蓋」的字圖缺口，而不是等使用者一個個回報缺字才補。這次擴充範圍：
 
-- 拉丁文擴充系列（Latin-1 Supplement、Latin Extended-A/B/Additional、IPA Extensions、Combining Diacritical Marks）
+- 拉丁文擴充系列（Latin-1 Supplement、Latin Extended-A/B/Additional、IPA Extensions、Combining Diacritical Marks、音標擴充 Phonetic Extensions、聲調記號 Modifier Tone Letters）；由其他字形拼成的字（例如重音 ˈ、ǒ），拼字用的零件也一起保留
 - 希臘文與科普特文、西里爾文（含補充區）
 - 一般符號類（一般標點、上下標、貨幣符號、類單位符號、數字形式、箭頭、數學運算子、製表符、方塊元素、幾何圖形、雜項符號、裝飾符號、點字等）
 
